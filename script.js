@@ -19,8 +19,9 @@ copy.addEventListener("click", async () => {
     await navigator.clipboard.writeText(coordinates);
     byId("copy-status").textContent = "Coordinates copied.";
   } catch {
-    const selection = window.getSelection();
-    selection.selectAllChildren(byId("coordinates"));
+    const label = byId("coordinates");
+    label.textContent = coordinates;
+    window.getSelection().selectAllChildren(label);
     byId("copy-status").textContent = "Use your device’s Copy command on the selected coordinates.";
   }
 });
@@ -69,6 +70,7 @@ function closeMap(failed) {
   const restoreFocus = mapBox.contains(document.activeElement)
     || [byId("close"), byId("center")].includes(document.activeElement);
   clearTimeout(timeout);
+  byId("center").onclick = null;
   map?.remove();
   map = null;
   mapBox.hidden = byId("center").hidden = byId("close").hidden = true;

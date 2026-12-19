@@ -62,6 +62,14 @@ async function test(browser, mode) {
     }
     await page.locator("#copy").click();
     assert.equal(await page.evaluate(() => window.copied), target);
+    await page.evaluate(() => {
+      navigator.clipboard.writeText = async () => { throw new DOMException('Denied', 'NotAllowedError'); };
+    });
+    await page.locator("#copy").press("Enter");
+    assert.equal(await page.evaluate(() => getSelection().toString()), target);
+    await page.setViewportSize({ width: 160, height: 720 });
+    await check();
+    await page.setViewportSize({ width: 1280, height: 720 });
     const gpx = decodeURIComponent(await page.locator(".save").getAttribute("href"));
     const [lat, lon] = target.split(",");
     assert(gpx.includes('lat="' + lat + '" lon="' + lon + '"'));
