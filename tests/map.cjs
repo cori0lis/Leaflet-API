@@ -20,6 +20,8 @@ async function test(browser, mode) {
   const errors = [];
   let block = mode;
   let external = 0;
+  let missingTile;
+  let recovered = false;
   page.setDefaultTimeout(5000);
   page.on("pageerror", error => errors.push(error.message));
   await page.route("**/*", route => {
@@ -36,6 +38,11 @@ async function test(browser, mode) {
       return route.fulfill({ path: path.join(dist, file), headers });
     }
     if (hostname === "tile.openstreetmap.org" && block !== "tiles") {
+      if (block === "one-tile" && !missingTile) {
+        missingTile = pathname;
+        return route.abort();
+      }
+      if (pathname === missingTile) recovered = true;
       return route.fulfill({ body: png, contentType: "image/png" });
     }
     return route.abort();
@@ -76,7 +83,21 @@ async function test(browser, mode) {
     assert.equal(external, 0);
   }
   await page.locator("#load").press("Enter");
-  if (block) {
+  async function settledTiles() {
+    await page.locator(".leaflet-tile").first().waitFor({ state: "attached" });
+    await page.waitForFunction(() => [...document.querySelectorAll(".leaflet-tile")].every(tile => tile.complete));
+  }
+  if (mode === "one-tile") {
+    await settledTiles();
+    assert.ok(missingTile);
+    assert.equal(await page.locator(".leaflet-tile").evaluateAll(tiles => tiles.filter(tile => !tile.naturalWidth).length), 1);
+    await page.locator("#close").click();
+    block = "";
+    await page.locator("#load").click();
+    await settledTiles();
+    assert(recovered, "Reopening must retry the missing tile");
+    assert(await page.locator(".leaflet-tile").evaluateAll(tiles => tiles.every(tile => tile.naturalWidth)));
+  } else if (block) {
     const retry = page.getByRole("button", { name: "Retry map" });
     await retry.waitFor();
     assert(await page.locator("#scene").isVisible());
@@ -89,11 +110,24 @@ async function test(browser, mode) {
   await page.locator("#center").click();
   await page.locator(".leaflet-control-attribution").waitFor();
   await check();
+  await settledTiles();
+  const requests = external;
   await page.locator("#close").press("Enter");
   assert(await page.locator("#load").evaluate(el => el === document.activeElement));
   await page.locator("#load").click();
   await page.locator(".leaflet-marker-icon").waitFor();
   assert.equal(await page.locator(".leaflet-control-attribution").count(), 1);
+  await settledTiles();
+  assert.equal(external, requests, "Reopening a complete map should reuse its tiles");
+  if (!mode) {
+    await page.locator("#close").click();
+    await page.setViewportSize({ width: 390, height: 800 });
+    await page.locator(".leaflet-marker-icon").waitFor({ state: "detached" });
+    assert.equal(external, requests, "A hidden map must not request tiles");
+    await page.locator("#load").click();
+    await page.locator(".leaflet-marker-icon").waitFor();
+    await check();
+  }
   assert.deepEqual(errors, []);
   await page.close();
 }
@@ -101,7 +135,7 @@ async function test(browser, mode) {
 (async () => {
   const browser = await chromium.launch({ headless: true });
   try {
-    for (const mode of ["", "noscript", "leaflet.js", "leaflet.css", "integrity", "tiles"]) {
+    for (const mode of ["", "noscript", "leaflet.js", "leaflet.css", "integrity", "tiles", "one-tile"]) {
       await test(browser, mode);
       console.log("PASS", mode || "navigation, copy, GPX, reflow and axe");
     }

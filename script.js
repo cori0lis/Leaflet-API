@@ -12,6 +12,7 @@ const name = document.querySelector("h1").textContent;
 const explanation = "Loads Leaflet from unpkg and map tiles from OpenStreetMap.";
 let map;
 let timeout;
+let missingTiles = false;
 
 copy.hidden = false;
 copy.addEventListener("click", async () => {
@@ -66,13 +67,23 @@ function asset(path, integrity) {
   });
 }
 
-function closeMap(failed) {
-  const restoreFocus = mapBox.contains(document.activeElement)
-    || [byId("close"), byId("center")].includes(document.activeElement);
+function discardMap() {
   clearTimeout(timeout);
+  timeout = null;
   byId("center").onclick = null;
   map?.remove();
   map = null;
+}
+
+// A hidden map must not fetch tiles when the viewport changes.
+window.addEventListener("resize", () => { if (mapBox.hidden) discardMap(); });
+
+function closeMap(failed) {
+  const restoreFocus = mapBox.contains(document.activeElement)
+    || [byId("close"), byId("center")].includes(document.activeElement);
+  // Reuse a complete map on reopen. Never keep a failed or pending load.
+  if (failed || timeout || missingTiles) discardMap();
+  else map?.stop();
   mapBox.hidden = byId("center").hidden = byId("close").hidden = true;
   byId("scene").hidden = load.hidden = false;
   load.removeAttribute("aria-disabled");
@@ -81,9 +92,7 @@ function closeMap(failed) {
   if (restoreFocus) load.focus();
 }
 
-function showMap() {
-  mapBox.hidden = false;
-  byId("scene").hidden = true;
+function createMap() {
   const animate = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   map = L.map(mapBox, {
     scrollWheelZoom: false, zoomAnimation: animate, fadeAnimation: animate, markerZoomAnimation: animate
@@ -93,17 +102,24 @@ function showMap() {
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
   });
   const active = map;
+  missingTiles = false;
   let failures = 0;
   tiles.on("loading", () => {
+    if (map !== active) return;
     failures = 0;
     clearTimeout(timeout);
     timeout = setTimeout(() => { if (map === active) closeMap(true); }, 15000);
   });
   tiles.on("tileerror", () => {
-    if (map === active && ++failures === 2) closeMap(true);
+    if (map !== active) return;
+    // Leaflet fires "load" even when a tile failed. Keep this map out of the cache.
+    missingTiles = true;
+    if (++failures === 2) closeMap(true);
   });
   tiles.on("load", () => {
-    if (map === active) clearTimeout(timeout);
+    if (map !== active) return;
+    clearTimeout(timeout);
+    timeout = null;
   });
   tiles.addTo(map);
   const popup = document.createElement("div");
@@ -120,6 +136,12 @@ function showMap() {
     map.setView(point, 12, { animate: false });
     marker.openPopup();
   };
+}
+
+function showMap() {
+  mapBox.hidden = false;
+  byId("scene").hidden = true;
+  if (!map) createMap();
   byId("center").hidden = byId("close").hidden = false;
   notice.textContent = "Use arrow keys to pan and + or − to zoom.";
   if (document.activeElement === load) mapBox.focus();
