@@ -92,7 +92,7 @@ function closeMap(failed) {
   if (restoreFocus) load.focus();
 }
 
-function createMap() {
+function createMap(logo) {
   const animate = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   map = L.map(mapBox, {
     scrollWheelZoom: false, zoomAnimation: animate, fadeAnimation: animate, markerZoomAnimation: animate
@@ -123,8 +123,6 @@ function createMap() {
   });
   tiles.addTo(map);
   const popup = document.createElement("div");
-  const logo = new Image(296, 213);
-  logo.src = "logo.png";
   logo.alt = "";
   logo.className = "logo";
   popup.lang = "fr";
@@ -138,10 +136,10 @@ function createMap() {
   };
 }
 
-function showMap() {
+function showMap(logo) {
   mapBox.hidden = false;
   byId("scene").hidden = true;
-  if (!map) createMap();
+  if (!map) createMap(logo);
   byId("center").hidden = byId("close").hidden = false;
   notice.textContent = "Use arrow keys to pan and + or − to zoom.";
   if (document.activeElement === load) mapBox.focus();
@@ -156,13 +154,16 @@ load.addEventListener("click", async () => {
   load.setAttribute("aria-disabled", "true");
   notice.textContent = "Loading the map…";
   try {
+    // Fetch the local popup image alongside Leaflet on the first open.
+    const logo = map ? null : new Image(296, 213);
+    if (logo) logo.src = "logo.png";
     // Let both requests settle before offering a retry to prevent duplicate scripts.
     const files = await Promise.allSettled([
       asset("leaflet.css", "sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H"),
       asset("leaflet.js", "sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH")
     ]);
     if (files.some(result => result.status === "rejected")) closeMap(true);
-    else showMap();
+    else showMap(logo);
   } catch {
     closeMap(true);
   }
