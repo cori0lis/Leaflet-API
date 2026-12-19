@@ -4,32 +4,43 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="description" content="Explore a sample Strasbourg location. Open an interactive street map, get directions or save a waypoint for your GPS.">
   <title>Strasbourg · Map and directions</title>
+  <link rel="icon" href="pin.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
-  <link id="leaflet-css" rel="preload" as="style" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-        integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H"
-        crossorigin="anonymous">
-  <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
-          integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH"
-          crossorigin="anonymous"></script>
   <script defer src="script.js"></script>
 </head>
 <body>
+  <header>
+    <div><img src="pin.svg" width="36" height="36" alt=""> City Atlas</div>
+    <span>Strasbourg · France</span>
+  </header>
   <main>
-    <header>
-      <div>
-        <p class="eyebrow">Strasbourg · France</p>
-        <h1 lang="fr">Académie de la Bière</h1>
-        <p>Example marker · 48.579165° N, 7.760203° E</p>
+    <div class="guide">
+      <p class="eyebrow">Alsace &nbsp; / &nbsp; Example location</p>
+      <h1 lang="fr">Académie de la Bière</h1>
+      <p id="coordinates">48.579165° N, 7.760203° E</p>
+      <div class="actions">
+        <a class="directions" href="https://www.google.com/maps/dir/?api=1&amp;destination=48.57916455828633,7.760203076250027">Get directions <span aria-hidden="true">↗</span></a>
+        <button id="copy" hidden>Copy coordinates</button>
+        <a class="save" download="strasbourg.gpx" hidden>Save GPS waypoint (.gpx)</a>
       </div>
-      <a class="directions" href="https://www.google.com/maps/dir/?api=1&amp;destination=48.57916455828633,7.760203076250027">Get directions <span aria-hidden="true">↗</span></a>
-    </header>
-    <noscript>Enable JavaScript to explore the map. The directions link works without it.</noscript>
-    <div class="notice">
-      <p role="status" id="status"></p>
-      <button id="retry" hidden>Retry map</button>
+      <p role="status" id="copy-status"></p>
+      <p class="hint">This pin is for a map exercise. Check the address before you travel.</p>
     </div>
-    <div id="mapid" role="region" aria-label="Interactive map of Strasbourg" hidden></div>
+    <section aria-label="Map">
+      <div class="frame">
+        <img id="scene" src="strasbourg.svg" alt="An illustration of Strasbourg’s half-timbered houses, cathedral and canal" width="720" height="560" fetchpriority="high">
+        <div id="mapid" role="region" aria-label="Interactive map of Strasbourg" hidden></div>
+      </div>
+      <noscript>Enable JavaScript to explore the map. You can still get directions.</noscript>
+      <div class="controls">
+        <button id="load" hidden>Open street map</button>
+        <button id="center" hidden>Return to pin</button>
+        <button id="close" hidden>Close map</button>
+        <p id="status" role="status"></p>
+      </div>
+    </section>
   </main>
 </body>
 </html>

@@ -1,62 +1,68 @@
 * { box-sizing: border-box }
 body {
-  margin: 0;
-  background: #f7f5ed;
-  color: #172f2a;
+  margin: 0 auto;
+  width: min(100% - 2rem, 76rem);
+  background: #faf6ea;
+  color: #143f35;
   font: 1rem/1.5 system-ui, sans-serif;
+  overflow-wrap: anywhere;
 }
-main { width: min(100% - 2rem, 68rem); margin: clamp(1rem, 5vh, 3rem) auto }
-header, .notice {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 1rem;
-}
-h1 { margin: .25rem 0 .45rem; line-height: 1.1; font-size: clamp(1.75rem, 5vw, 3rem) }
+header, header div, .controls, .actions { display: flex; align-items: center; flex-wrap: wrap; gap: .8rem }
+header { padding: 1.5rem 0; justify-content: space-between; border-bottom: 1px solid #91a096 }
+header div { font: bold 1.7rem Georgia, serif; letter-spacing: -.05em }
+header span, .eyebrow { text-transform: uppercase; letter-spacing: .12em; font: bold .8rem/1.6 ui-monospace, monospace }
+main { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 6fr); align-items: center; gap: 5%; margin: clamp(2rem, 9vh, 6rem) 0 }
+h1 { margin: .22em 0; max-width: 10ch; font: 500 clamp(3rem, 6.4vw, 5.7rem)/.97 Georgia, serif; letter-spacing: -.044em; text-wrap: balance }
 p { margin: 0 }
-.eyebrow {
-  text-transform: uppercase;
-  font-size: .82rem;
-  letter-spacing: .14em;
-  font-weight: 750;
-  color: #815214;
-}
-.directions, #retry {
-  background: #104d40;
+.eyebrow { color: #99411c }
+#coordinates { font: 1rem/1.6 ui-monospace, monospace; font-variant-numeric: tabular-nums }
+.actions { margin: 2rem 0 1rem }
+a, button { color: inherit; text-underline-offset: .22em }
+.directions, button {
+  background: #143f35;
   color: white;
-  padding: .8rem 1.2rem;
-  border: none;
-  border-radius: .55rem;
+  padding: .85rem 1.2rem;
+  border: 1px solid #143f35;
+  border-radius: .4rem;
   font: inherit;
   font-weight: 650;
   text-decoration: none;
   cursor: pointer;
+  max-width: 100%;
 }
-.directions:hover, #retry:hover { background: #092f27; text-decoration: underline }
-.notice:has(button:not([hidden])) { margin-top: 1rem }
-#mapid {
-  width: 100%;
-  height: clamp(17rem, 60vh, 38rem);
-  height: clamp(17rem, 60svh, 38rem);
-  margin: 1.5rem 0 1rem;
-  border-radius: .8rem;
-  box-shadow: 0 0 0 1px #bbc9c1;
-  background: #e2e8de;
-}
+#copy, #close { background: transparent; color: #143f35 }
+.save { padding-block: .6rem }
+.directions span { margin-left: .5rem }
+.directions:hover, button:hover { text-decoration: underline }
+a:hover { text-decoration-thickness: .16em }
+.hint { color: #475f54; border-top: 1px solid #bac2b4; padding-top: 1rem; margin-top: 1rem; max-width: 36ch; font-size: .95rem }
+.frame { border: 1px solid #143f35; border-radius: .35rem; padding: .45rem; position: relative }
+#scene, #mapid { width: 100%; aspect-ratio: 9 / 7; height: auto; vertical-align: middle }
+#mapid { background: #cde2d3; min-height: 23rem }
+.controls { margin-top: 1.1rem; gap: .75rem 1rem }
+#status { font-size: .92rem; color: #475f54; flex: 1 1 12rem }
 #mapid .leaflet-popup-content { margin: 1rem 1.6rem; text-align: center; font-size: .92rem }
 #mapid img.logo { display: block; width: 6rem; height: auto; margin: auto auto .5rem; background: #173c36; border-radius: .6rem }
 #mapid .leaflet-control-attribution { background: white; font-size: .75rem; text-align: right }
 #mapid .leaflet-control-attribution a { color: #104d40; text-decoration: underline }
-#mapid a.leaflet-popup-close-button { width: 28px; height: 28px; color: #193b30 }
+#mapid a.leaflet-popup-close-button { width: 32px; height: 32px; color: #193b30 }
 :focus-visible, #mapid:focus-visible, #mapid :focus-visible { outline: 3px solid #1346b4; outline-offset: 3px }
 #mapid:focus-visible { outline-offset: -4px }
-@media (max-width: 17rem) {
-  main { width: calc(100% - 1rem); overflow-wrap: anywhere }
-  #mapid { min-height: 25rem }
+@media (max-width: 54rem) {
+  main { grid-template-columns: minmax(0,1fr); gap: 2rem; margin-block: 2rem }
+  header { gap: .5rem; padding-block: 1rem }
+  h1 { font-size: clamp(2rem, 11vw, 4.5rem); max-width: 17ch }
+  .actions { margin-block: 1.15rem .65rem }
+  .hint { max-width: none }
+}
+@media (max-width: 20rem) {
+  body { width: calc(100% - 1rem) }
   #mapid .leaflet-popup-content {
-    width: min(9rem, 100vw - 3.75rem) !important; /* Override Leaflet's inline width on zoom. */
+    width: min(9rem, 100vw - 4.75rem) !important;
     margin: 1.8rem .75rem .75rem;
   }
   #mapid img.logo { width: min(100%, 3rem) }
+}
+@media (prefers-reduced-motion: reduce) {
+  #mapid * { transition: none }
 }

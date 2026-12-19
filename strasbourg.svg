@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 560">
+  <defs>
+    <pattern id="timber" width="52" height="57" patternUnits="userSpaceOnUse">
+      <path d="M0 0h52v57H0zM1 0l50 57M51 0 1 57" fill="none" stroke="#483931" stroke-width="5"/>
+      <path fill="#f9da9b" d="M11 4h30v38H11z"/>
+      <path fill="#204b44" d="M14 7h24v30H14z"/>
+      <path fill="none" stroke="#fdf2d2" stroke-width="2" d="M14 18h24M26 7v30"/>
+      <path fill="#b53822" d="M7 36h38v9H7z"/>
+    </pattern>
+    <g id="house">
+      <path fill="currentColor" d="M0 2v-110l78-90 78 90V2z"/>
+      <path d="M0 0h156v-114H0z" fill="url(#timber)"/>
+      <g fill="none" stroke="#483931" stroke-width="6">
+        <path d="M2 0v-114h152V0M-8-100l86-104 86 104M26-143h103M78-200v86m-26 0v-52m52 0v52"/>
+        <path d="M-5-112h166M-5-56h166"/>
+      </g>
+      <path fill="#fbf1d2" d="M66-157h24v41H66z"/>
+      <path fill="#143f35" d="M69-122v-21a9 9 0 0 1 18 0v21z"/>
+    </g>
+    <g id="roof">
+      <path fill="#8a372a" d="M78-204h86l73 101v104h-81v-105z"/>
+      <path fill="#e06c3a" d="M78-204h86l73 101h-81z"/>
+      <path d="M202-179v-25h10v45" fill="#8a372a"/>
+      <path stroke="#422e27" d="M175-92v27m21-27v27m21-27v27m-42 20v27m21-27v27m21-27v27" stroke-width="9"/>
+    </g>
+    <g id="tree">
+      <path d="M0 0v-60" stroke="#542f25" stroke-width="7"/>
+      <ellipse fill="currentColor" cy="-68" rx="31" ry="56"/>
+      <path d="M0-12v-91M0-57l17-26M0-42l-16-22" fill="none" stroke="#143f35" stroke-width="3"/>
+    </g>
+    <pattern id="windows" width="12" height="40" patternUnits="userSpaceOnUse">
+      <path d="M3 37V12l3-9 3 9v25z" fill="#6c352c"/>
+    </pattern>
+  </defs>
+  <path fill="#b6d6c9" d="M0 0h720v560H0z"/>
+  <circle fill="#ffc863" cx="498" cy="141" r="99"/>
+  <path fill="#fff5d5" d="M0 96h84a34 34 0 0 1 65-10 26 26 0 0 1 32 10h73v5H0zm422 86h92a31 31 0 0 1 52-12 38 38 0 0 1 72 12h82v5H422z"/>
+  <path stroke="#173d35" stroke-width="3" fill="none" d="M199 154q13-4 23 5 1-13 18-15m-3-15q9-4 15 1 4-9 14-9M529 94q15-6 28 5 7-14 20-16"/>
+  <path fill="#719786" d="M0 236h101v-21h41v45l55-25 64 34 55-29 92-26 71 35 65-32 58 26 118-31v158H0z"/>
+  <!-- A single spire above the west front. -->
+  <g transform="translate(300 0)">
+    <path d="M0 295V167l7-21 7 11 3-60 8 23L38 19l17 110 7-36 3 58 6-7 6 54h54l9-39 6 50v86z" fill="#c86541"/>
+    <path d="M38 20v174h39v-25l11 22 17-44 17 45 12-29v127H38z" fill="#a34932"/>
+    <path d="M22 150h32v39H22zm-10 49h121v35H12zm0 42h121v35H12z" fill="url(#windows)"/>
+    <circle cx="77" cy="233" r="22" fill="#59372c" stroke="#ffb465" stroke-width="6"/>
+    <path stroke="#ffb465" stroke-width="3" d="M77 211v44m-22-22h44m-7-15-30 30m0-30 30 30M10 194h123M38 19l-9 130h22L38 19"/>
+  </g>
+  <use href="#tree" x="257" y="338" color="#487862"/>
+  <use href="#tree" x="457" y="323" color="#42735a"/>
+  <g transform="translate(275 349) scale(.47)" color="#f0bd62"><use href="#roof"/><use href="#house"/></g>
+  <g transform="translate(438 349) scale(-.51 .51)" color="#fff4d9"><use href="#roof"/><use href="#house"/></g>
+  <g transform="translate(572 356) scale(-.77 .77)" color="#f8a96e"><use href="#roof"/><use href="#house"/></g>
+  <g transform="translate(113 360) scale(.82)" color="#fff4d9"><use href="#roof"/><use href="#house"/></g>
+  <g transform="translate(751 370) scale(-1.04 1.04)" color="#fff4d9"><use href="#roof"/><use href="#house"/></g>
+  <g transform="translate(-60 377) scale(1.05)" color="#eec871"><use href="#roof"/><use href="#house"/></g>
+  <use href="#tree" x="579" y="365" color="#34634c"/>
+  <use href="#tree" x="134" y="377" color="#325b42"/>
+  <use href="#tree" x="166" y="377" color="#7f9849"/>
+  <path fill="#5b9e91" d="M0 348h720v212H0z"/>
+  <path fill="#256457" d="M0 362h720v61l-100 23 52 16-116 8-105-66-141 28-83-19-9 41-218 46z"/>
+  <path fill="#d8ae79" d="M0 363l267-17h214l239 13v59l-235-43q-78-7-117 32-52-30-115-23L0 439z"/>
+  <path fill="#243f35" d="M0 392l305-55h133l282 52v13l-278-41H305L0 406z"/>
+  <path fill="#8b583d" d="M0 400l297-49h154l269 47v35l-174-32c-25-47-107-44-133-7l-54 1c-24-48-122-27-145 5L0 448z"/>
+  <path stroke="#153c35" stroke-width="6" fill="none" d="M0 356l304-37h140l276 33M99 343v37m116-52v39m86-50v29m144-31v29m100-21v43m76-32v37"/>
+  <path stroke="#f1db9a" stroke-width="5" stroke-linecap="round" fill="none" d="M191 444h61m132-14h74m-251 55h181m67-15h101m-256 47h147m16-13h34m-366 18h66m289 18h150M71 475h23m514-21h58"/>
+  <path fill="#153c35" d="M0 449q68 2 112 74 61-16 149 37H0zm720 16q-78 3-170 95h170z"/>
+</svg>
