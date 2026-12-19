@@ -1,27 +1,64 @@
-var mymap = L.map('mapid').setView([48.5734053, 7.7521113], 12);
+"use strict";
 
-// The demo does not need a Mapbox token.
-L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-    maxZoom: 18
-}).addTo(mymap);
+const mapBox = document.getElementById("mapid");
+const notice = document.getElementById("status");
+const retry = document.getElementById("retry");
 
-// var greenIcon = L.icon({
-//     iconUrl: 'logo.png',
-//     // shadowUrl: 'logo.png',
+function unavailable() {
+  mapBox.hidden = true;
+  notice.textContent = "The map is unavailable. You can still get directions.";
+  retry.hidden = false;
+}
 
-//     iconSize:     [100, 100], // size of the icon
-//     // shadowSize:   [50, 64], // size of the shadow
-//     iconAnchor:   [22, 94], // point of the icon which will correspond to marker's location
-//     // shadowAnchor: [4, 62],  // the same for the shadow
-//     popupAnchor:  [-3, -76] // point from which the popup should open relative to the iconAnchor
-// });
+// A fresh page retries both assets with the same integrity checks.
+retry.addEventListener("click", () => window.location.reload());
 
-var marker = L.marker([48.57916455828633, 7.760203076250027]).addTo(mymap);
-marker.bindPopup("<img src='logo.png'>").openPopup();
+function showMap() {
+  // A blocked stylesheet can still have a CSSStyleSheet object.
+  mapBox.classList.add("leaflet-container");
+  if (!window.L || getComputedStyle(mapBox).overflow !== "hidden") {
+    unavailable();
+    return;
+  }
+  mapBox.hidden = false;
+  const point = [48.57916455828633, 7.760203076250027];
+  const map = L.map(mapBox, {
+    scrollWheelZoom: false,
+    zoomAnimation: !window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  }).setView(point, 12);
+  const tiles = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    maxZoom: 19,
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+  });
+  let failures = 0;
+  tiles.on("loading", () => { failures = 0; });
+  tiles.on("tileerror", () => {
+    if (++failures === 2) {
+      map.remove();
+      unavailable();
+    }
+  });
+  tiles.addTo(map);
+  const name = document.querySelector("h1").textContent;
+  const popup = document.createElement("div");
+  const logo = new Image(296, 213);
+  logo.src = "logo.png";
+  logo.alt = "";
+  logo.className = "logo";
+  popup.lang = "fr";
+  popup.append(logo, name);
+  L.marker(point, { alt: name }).addTo(map).bindPopup(popup, {
+    maxWidth: 180,
+    autoPanPaddingTopLeft: [5, 85]
+  }).openPopup();
+}
 
-// var marker = L.marker([48.57920233699662, 7.76029695496456]).addTo(mymap);
-// marker.bindPopup("<b>Academie de la biere").openPopup();
-
-// var marker = L.marker([48.57950851778686, 7.760686035551027]).addTo(mymap);
-// marker.bindPopup("<b>Public House").openPopup();
+// Fetch in parallel. Only the interactive map needs the external stylesheet.
+const stylesheet = document.getElementById("leaflet-css");
+if (window.L) {
+  stylesheet.addEventListener("load", showMap, { once: true });
+  stylesheet.addEventListener("error", unavailable, { once: true });
+  stylesheet.rel = "stylesheet";
+} else {
+  unavailable();
+}

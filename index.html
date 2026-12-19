@@ -1,20 +1,35 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>LEAFLET API EXERCICE</title>
-    <link rel="stylesheet" href="style.css">
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.7.1/dist/leaflet.css"
-   integrity="sha512-xodZBNTC5n17Xt2atTPuE1HxjVMSvLVW9ocqUKLsCC5CXdbqCmblAshOMAS6/keqq/sMZMZ19scR4PsZChSR7A=="
-   crossorigin=""/>
-    <!-- Make sure you put this AFTER Leaflet's CSS -->
- <script src="https://unpkg.com/leaflet@1.7.1/dist/leaflet.js"
- integrity="sha512-XQoYMqMTK8LvdxXYG3nZ448hOEQiglfqkJs1NOQV44cWnUrBc8PkAOcXy20w0vlaXaVUearIOBhiXZ5V3ynxwA=="
- crossorigin=""></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <title>Strasbourg · Map and directions</title>
+  <link rel="stylesheet" href="style.css">
+  <link id="leaflet-css" rel="preload" as="style" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+        integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H"
+        crossorigin="anonymous">
+  <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+          integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH"
+          crossorigin="anonymous"></script>
+  <script defer src="script.js"></script>
 </head>
 <body>
-    <div id="mapid"></div>
-    <script src="script.js"></script>
+  <main>
+    <header>
+      <div>
+        <p class="eyebrow">Strasbourg · France</p>
+        <h1 lang="fr">Académie de la Bière</h1>
+        <p>Example marker · 48.579165° N, 7.760203° E</p>
+      </div>
+      <a class="directions" href="https://www.google.com/maps/dir/?api=1&amp;destination=48.57916455828633,7.760203076250027">Get directions <span aria-hidden="true">↗</span></a>
+    </header>
+    <noscript>Enable JavaScript to explore the map. The directions link works without it.</noscript>
+    <div class="notice">
+      <p role="status" id="status"></p>
+      <button id="retry" hidden>Retry map</button>
+    </div>
+    <div id="mapid" role="region" aria-label="Interactive map of Strasbourg" hidden></div>
+  </main>
 </body>
 </html>

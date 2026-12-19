@@ -11,8 +11,8 @@ Run this command from the repository root with Python 3.
 python3 -m http.server 8000 --bind 127.0.0.1
 ```
 
-Open [the map](http://127.0.0.1:8000/). The page loads Leaflet 1.7.1 from unpkg and tiles from OpenStreetMap.
-You need an internet connection. No build step or API key is required.
+Open [the map](http://127.0.0.1:8000/). The page loads Leaflet 1.9.4 from unpkg and tiles from OpenStreetMap.
+The marker identifies an example location. Verify the business address before use. The coordinates and directions link work without JavaScript. No build step or API key is required.
 
 1. Check that the logo appears above the marker.
 2. Close the popup. Select the marker to open it again.
@@ -26,9 +26,19 @@ You need an internet connection. No build step or API key is required.
 | [script.js](script.js) | The initial view, tile provider, marker and popup. |
 | [style.css](style.css) | The map dimensions and image sizing. |
 
-To move the demo to another city, change both the `setView` center and the marker coordinates.
+To move the example, update the point in the script and the text and directions URL in the HTML.
 Leaflet uses latitude first and longitude second.
 
-The map has a fixed size of 900 × 900 pixels. Narrow screens can require horizontal scrolling.
+## Release checks
+
+Check the directions and attribution at 320 CSS pixels and at 200% zoom.
+Block the library or the tiles in a local test. Check that the page still offers directions.
+Restore access and select **Retry map**.
+
+Before each release, review the [Leaflet releases](https://github.com/Leaflet/Leaflet/releases).
+Use the same pinned version for both files. Calculate each integrity value from the reviewed npm package.
+Run `openssl dgst -sha384 -binary FILE | openssl base64 -A` on each file and prefix the result with `sha384-`.
+Test both assets together. Verify the marker and zoom controls. Check the browser console for integrity errors.
+
 Before public use, review the [OpenStreetMap tile policy](https://operations.osmfoundation.org/policies/tiles/).
 Keep the [OpenStreetMap contributor credit](https://www.openstreetmap.org/copyright) visible.
