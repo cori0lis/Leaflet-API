@@ -1,12 +1,13 @@
-// Test real Leaflet with the published integrity hashes. No request leaves Chromium.
+// Test real Leaflet with the published integrity hashes. Each request uses a fixture or the loopback server.
 const assert = require("node:assert/strict");
 const path = require("node:path");
 const { chromium } = require("playwright");
 const axe = require("axe-core");
-const dist = path.dirname(require.resolve("leaflet"));
+const fs = require("node:fs");
+const http = require("node:http");
 const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIW2P4//8/AwAI/AL+KDvFlgAAAABJRU5ErkJggg==", "base64");
 
-async function test(browser, mode) {
+async function test(browser, mode, local) {
   const page = await browser.newPage({
     viewport: { width: 320, height: 720 },
     javaScriptEnabled: mode !== "noscript",
@@ -20,25 +21,31 @@ async function test(browser, mode) {
   const errors = [];
   let block = mode;
   let external = 0;
+  let files = 0;
+  let delayed;
   let missingTile;
   let recovered = false;
   page.setDefaultTimeout(5000);
   page.on("pageerror", error => errors.push(error.message));
-  await page.route("**/*", route => {
+  await page.route(url => url.origin !== new URL(local).origin, route => {
     const { hostname, pathname } = new URL(route.request().url());
+    if (hostname === "atlas.test" && pathname.startsWith("/leaflet/")) {
+      files++;
+      const file = pathname.slice("/leaflet/".length);
+      if (mode === "cancel" && file === "leaflet.js") {
+        delayed = route;
+        return;
+      }
+      if (block === file) return route.abort();
+      if (block === "integrity" && file === "leaflet.js") {
+        return route.fulfill({ contentType: "text/javascript", body: "" });
+      }
+    }
     if (hostname === "atlas.test") return route.fulfill({ path: path.join(__dirname, "..", pathname) });
     external++;
-    if (hostname === "unpkg.com" && pathname.startsWith("/leaflet@1.9.4/dist/")) {
-      const file = pathname.split("/dist/")[1];
-      if (block === file) return route.abort();
-      const headers = { "Access-Control-Allow-Origin": "*" };
-      if (block === "integrity" && file === "leaflet.js") {
-        return route.fulfill({ contentType: "text/javascript", body: "", headers });
-      }
-      return route.fulfill({ path: path.join(dist, file), headers });
-    }
+    if (hostname !== "tile.openstreetmap.org") errors.push("Unexpected host " + hostname);
     if (hostname === "tile.openstreetmap.org" && block !== "tiles") {
-      if (block === "one-tile" && !missingTile) {
+      if (["one-tile", "retry"].includes(block) && !missingTile) {
         missingTile = pathname;
         return route.abort();
       }
@@ -47,13 +54,22 @@ async function test(browser, mode) {
     }
     return route.abort();
   });
-  await page.goto("https://atlas.test/index.html");
+  await page.goto(mode === "noscript" ? local : "https://atlas.test/index.html");
   assert.equal(external, 0);
+  assert.equal(files, 0);
   const target = new URL(await page.locator(".directions").getAttribute("href")).searchParams.get("destination");
   assert.match(target, /^48\.579/);
   if (mode === "noscript") {
     assert(await page.locator("noscript").isVisible());
     assert(await page.locator("#load").isHidden());
+    const transfer = page.waitForEvent("download");
+    await page.locator(".save").press("Enter");
+    const file = await transfer;
+    const gpx = fs.readFileSync(await file.path(), "utf8");
+    const [lat, lon] = target.split(",");
+    assert(gpx.includes('lat="' + lat + '" lon="' + lon + '"'));
+    assert(gpx.includes('<name>' + await page.textContent("h1") + '</name>'));
+    assert.equal(await page.textContent("#coordinates"), Number(lat).toFixed(6) + '° N, ' + Number(lon).toFixed(6) + '° E');
     return page.close();
   }
   async function check() {
@@ -77,17 +93,53 @@ async function test(browser, mode) {
     await page.setViewportSize({ width: 160, height: 720 });
     await check();
     await page.setViewportSize({ width: 1280, height: 720 });
-    const gpx = decodeURIComponent(await page.locator(".save").getAttribute("href"));
-    const [lat, lon] = target.split(",");
-    assert(gpx.includes('lat="' + lat + '" lon="' + lon + '"'));
+    assert.equal(await page.getAttribute(".save", "href"), "strasbourg.gpx");
     assert.equal(external, 0);
   }
+  if (mode === "retry") {
+    await page.evaluate(() => {
+      window.warnings = 0;
+      const status = document.getElementById("status");
+      new MutationObserver(() => {
+        if (status.textContent.includes("missing")) window.warnings++;
+      }).observe(status, { childList: true });
+    });
+  }
+  const waiting = mode === "cancel" ? page.waitForRequest("**/leaflet.js") : null;
   await page.locator("#load").press("Enter");
+  if (waiting) {
+    await waiting;
+    await page.locator("#cancel").press("Enter");
+    assert(await page.locator("#load").evaluate(el => el === document.activeElement));
+    await delayed.fulfill({ path: path.join(__dirname, "../leaflet/leaflet.js") });
+    await page.waitForFunction(() => document.getElementById("leaflet-js").dataset.ready);
+    assert(await page.locator("#scene").isVisible());
+    assert.equal(external, 0);
+    assert.equal(await page.locator(".leaflet-tile").count(), 0);
+    block = "";
+    await page.locator("#load").press("Enter");
+  }
   async function settledTiles() {
     await page.locator(".leaflet-tile").first().waitFor({ state: "attached" });
     await page.waitForFunction(() => [...document.querySelectorAll(".leaflet-tile")].every(tile => tile.complete));
   }
-  if (mode === "one-tile") {
+  if (mode === "retry") {
+    await settledTiles();
+    assert.equal(await page.evaluate(() => window.warnings), 1);
+    // Compare the pin against the map pane. Popup auto-pan can scroll the entire pane.
+    const point = () => page.locator(".leaflet-marker-icon").evaluate(marker => {
+      const pin = marker.getBoundingClientRect();
+      const pane = marker.closest(".leaflet-map-pane").getBoundingClientRect();
+      return [Math.round(pin.x - pane.x), Math.round(pin.y - pane.y)];
+    });
+    const pin = await point();
+    await page.locator("#retry").press("Enter");
+    await settledTiles();
+    assert(recovered);
+    assert.deepEqual(await point(), pin);
+    assert(await page.locator("#retry").isHidden());
+    assert.match(await page.textContent("#status"), /arrow keys/);
+  } else if (mode === "one-tile") {
     await settledTiles();
     assert.ok(missingTile);
     assert.equal(await page.locator(".leaflet-tile").evaluateAll(tiles => tiles.filter(tile => !tile.naturalWidth).length), 1);
@@ -108,7 +160,7 @@ async function test(browser, mode) {
   await page.locator(".leaflet-marker-icon").press("Enter");
   await page.locator("img.logo").waitFor();
   await page.locator("#center").click();
-  await page.locator(".leaflet-control-attribution").waitFor();
+  assert.match(await page.textContent(".leaflet-control-attribution"), /OpenStreetMap/);
   await check();
   await settledTiles();
   const requests = external;
@@ -134,12 +186,22 @@ async function test(browser, mode) {
 
 (async () => {
   const browser = await chromium.launch({ headless: true });
+  // Chromium downloads bypass request interception. Serve only the no-script fixture on loopback.
+  const site = http.createServer((req, res) => {
+    const types = { "/index.html": "text/html", "/strasbourg.gpx": "application/gpx+xml", "/style.css": "text/css",
+      "/pin.svg": "image/svg+xml", "/strasbourg.svg": "image/svg+xml" };
+    if (!Object.hasOwn(types, req.url)) return res.writeHead(404).end();
+    res.writeHead(200, { "Content-Type": types[req.url] });
+    fs.createReadStream(path.join(__dirname, "..", req.url)).pipe(res);
+  });
   try {
-    for (const mode of ["", "noscript", "leaflet.js", "leaflet.css", "integrity", "tiles", "one-tile"]) {
-      await test(browser, mode);
+    await new Promise((resolve, reject) => site.on("error", reject).listen(0, "127.0.0.1", resolve));
+    for (const mode of ["", "noscript", "leaflet.js", "leaflet.css", "integrity", "tiles", "one-tile", "retry", "cancel"]) {
+      await test(browser, mode, "http://127.0.0.1:" + site.address().port + "/index.html");
       console.log("PASS", mode || "navigation, copy, GPX, reflow and axe");
     }
   } finally {
+    site.close();
     await browser.close();
   }
 })();

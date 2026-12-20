@@ -23,7 +23,7 @@
       <div class="actions">
         <a class="directions" href="https://www.google.com/maps/dir/?api=1&amp;destination=48.57916455828633,7.760203076250027">Get directions <span aria-hidden="true">↗</span></a>
         <button id="copy" hidden>Copy coordinates</button>
-        <a class="save" download="strasbourg.gpx" hidden>Save GPS waypoint (.gpx)</a>
+        <a class="save" download="strasbourg.gpx" href="strasbourg.gpx">Save GPS waypoint (.gpx)</a>
       </div>
       <p role="status" id="copy-status"></p>
       <p class="hint">This pin is for a map exercise. Check the address before you travel.</p>
@@ -33,12 +33,14 @@
         <img id="scene" src="strasbourg.svg" alt="An illustration of Strasbourg’s half-timbered houses, cathedral and canal" width="720" height="560" fetchpriority="high">
         <div id="mapid" role="region" aria-label="Interactive map of Strasbourg" hidden></div>
       </div>
-      <noscript>Enable JavaScript to explore the map. You can still get directions.</noscript>
+      <noscript>Enable JavaScript to explore the map. You can still save the pin and get directions.</noscript>
       <div class="controls">
         <button id="load" hidden>Open street map</button>
+        <button id="cancel" hidden>Cancel map loading</button>
         <button id="center" hidden>Return to pin</button>
         <button id="close" hidden>Close map</button>
         <p id="status" role="status"></p>
+        <button id="retry" hidden>Retry map tiles</button>
       </div>
     </section>
   </main>

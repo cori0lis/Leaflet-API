@@ -11,13 +11,13 @@ Run this command from the repository root with Python 3.
 python3 -m http.server 8000 --bind 127.0.0.1
 ```
 
-Open [the map](http://127.0.0.1:8000/). Select **Open street map** to load Leaflet 1.9.4 from unpkg and tiles from OpenStreetMap.
-The marker identifies an example location. Verify the business address before use. The coordinates and directions link work without JavaScript. No build step or API key is required.
+Open [the map](http://127.0.0.1:8000/). Select **Open street map** to load Leaflet 1.9.4 from [local files](leaflet/LICENSE) and tiles from OpenStreetMap.
+The marker identifies an example location. Verify the business address before use. The coordinates, waypoint and directions link work without JavaScript. No build step or API key is required.
 
 1. Check that the logo appears above the marker. Use **Return to pin** after you move around.
 2. Close the popup. Select the marker to open it again.
 3. Pan and zoom. Check that the OpenStreetMap attribution stays visible.
-4. Close the map. Use **Copy coordinates** or **Save GPS waypoint** without a connection.
+4. Close the map. Use **Copy coordinates** or **Save GPS waypoint** without opening the map.
 
 The opening illustration is a local SVG. Loading the page makes no requests to map providers.
 The interactive street map requires a network connection. Directions open Google Maps.
@@ -27,10 +27,11 @@ The interactive street map requires a network connection. Directions open Google
 | File | What it controls |
 | --- | --- |
 | [index.html](index.html) | The destination and map container. |
-| [script.js](script.js) | The Leaflet loader, tile provider, marker and GPX export. |
+| [script.js](script.js) | The Leaflet loader, tile provider, and marker. |
+| [strasbourg.gpx](strasbourg.gpx) | A static waypoint that works without JavaScript. |
 | [style.css](style.css) | The map dimensions and image sizing. |
 
-To move the example, update the heading, coordinate label and directions URL in the HTML. The script reads the exact point from that link.
+To move the example, update the heading, coordinate label and directions URL in the HTML. Run `node tools/waypoint.cjs` to update the waypoint from that link and heading.
 Leaflet uses latitude first and longitude second.
 
 ## Release checks
@@ -39,14 +40,16 @@ Run the isolated tests with Node.js. They use the actual Leaflet files, a simula
 
 ```sh
 deps=$(mktemp -d)
-npm install --prefix "$deps" playwright@1.66.1 axe-core@4.14.1 leaflet@1.9.4
+npm install --prefix "$deps" playwright@1.66.1 axe-core@4.14.1
 "$deps/node_modules/.bin/playwright" install chromium
 NODE_PATH="$deps/node_modules" node tests/map.cjs
 ```
 
 Check the directions and attribution at 320 CSS pixels and at 200% zoom.
 Block the library or the tiles in a local test. Check that the page still offers directions.
-Restore access and select **Retry map**.
+Restore access and select **Retry map**. One missing tile keeps the map open.
+Use **Retry map tiles** to refresh the current view. Use **Cancel map loading** to stay on the illustration.
+Cancelling ignores a late response. It does not stop local files already in transit.
 
 Before each release, review the [Leaflet releases](https://github.com/Leaflet/Leaflet/releases).
 Use the same pinned version for both files. Calculate each integrity value from the reviewed npm package.

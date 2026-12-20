@@ -9,7 +9,12 @@ const directions = new URL(document.querySelector(".directions").href);
 const coordinates = directions.searchParams.get("destination");
 const point = coordinates.split(",").map(Number);
 const name = document.querySelector("h1").textContent;
-const explanation = "Loads Leaflet from unpkg and map tiles from OpenStreetMap.";
+const explanation = "Loads map tiles from OpenStreetMap.";
+const instructions = "Use arrow keys to pan and + or − to zoom.";
+const cancel = byId("cancel");
+const retry = byId("retry");
+let pendingAssets;
+let request = 0;
 let map;
 let timeout;
 let missingTiles = false;
@@ -27,19 +32,6 @@ copy.addEventListener("click", async () => {
   }
 });
 
-// Keep the download and the map pointed at the same destination.
-const gpx = new DOMParser().parseFromString(
-  '<gpx version="1.1" creator="City Atlas" xmlns="http://www.topografix.com/GPX/1/1"><wpt><name/></wpt></gpx>',
-  "application/xml"
-);
-const waypoint = gpx.querySelector("wpt");
-waypoint.setAttribute("lat", point[0]);
-waypoint.setAttribute("lon", point[1]);
-waypoint.firstChild.textContent = name;
-const save = document.querySelector(".save");
-save.href = "data:application/gpx+xml;charset=utf-8," + encodeURIComponent(new XMLSerializer().serializeToString(gpx));
-save.hidden = false;
-
 function asset(path, integrity) {
   return new Promise((resolve, reject) => {
     const style = path.endsWith(".css");
@@ -50,7 +42,7 @@ function asset(path, integrity) {
     node.integrity = integrity;
     node.crossOrigin = "anonymous";
     if (style) node.rel = "stylesheet";
-    node[style ? "href" : "src"] = "https://unpkg.com/leaflet@1.9.4/dist/" + path;
+    node[style ? "href" : "src"] = "leaflet/" + path;
     const timer = setTimeout(fail, 10000);
     function fail() {
       clearTimeout(timer);
@@ -71,6 +63,7 @@ function discardMap() {
   clearTimeout(timeout);
   timeout = null;
   byId("center").onclick = null;
+  retry.onclick = null;
   map?.remove();
   map = null;
 }
@@ -79,12 +72,13 @@ function discardMap() {
 window.addEventListener("resize", () => { if (mapBox.hidden) discardMap(); });
 
 function closeMap(failed) {
+  ++request;
   const restoreFocus = mapBox.contains(document.activeElement)
-    || [byId("close"), byId("center")].includes(document.activeElement);
+    || [byId("close"), byId("center"), cancel, retry].includes(document.activeElement);
   // Reuse a complete map on reopen. Never keep a failed or pending load.
   if (failed || timeout || missingTiles) discardMap();
   else map?.stop();
-  mapBox.hidden = byId("center").hidden = byId("close").hidden = true;
+  cancel.hidden = retry.hidden = mapBox.hidden = byId("center").hidden = byId("close").hidden = true;
   byId("scene").hidden = load.hidden = false;
   load.removeAttribute("aria-disabled");
   load.textContent = failed ? "Retry map" : "Open street map";
@@ -113,14 +107,27 @@ function createMap(logo) {
   tiles.on("tileerror", () => {
     if (map !== active) return;
     // Leaflet fires "load" even when a tile failed. Keep this map out of the cache.
-    missingTiles = true;
+    if (!missingTiles) {
+      missingTiles = true;
+      notice.textContent = "Part of the map is missing. You can retry the tiles.";
+      retry.hidden = false;
+    }
     if (++failures === 2) closeMap(true);
   });
   tiles.on("load", () => {
     if (map !== active) return;
     clearTimeout(timeout);
     timeout = null;
+    if (!missingTiles && notice.textContent !== instructions) notice.textContent = instructions;
   });
+  retry.onclick = () => {
+    if (!missingTiles) return;
+    missingTiles = false;
+    if (document.activeElement === retry) mapBox.focus();
+    retry.hidden = true;
+    notice.textContent = "Retrying map tiles…";
+    tiles.redraw();
+  };
   tiles.addTo(map);
   const popup = document.createElement("div");
   logo.alt = "";
@@ -141,30 +148,35 @@ function showMap(logo) {
   byId("scene").hidden = true;
   if (!map) createMap(logo);
   byId("center").hidden = byId("close").hidden = false;
-  notice.textContent = "Use arrow keys to pan and + or − to zoom.";
-  if (document.activeElement === load) mapBox.focus();
-  load.hidden = true;
+  notice.textContent = instructions;
+  if (document.activeElement === load || document.activeElement === cancel) mapBox.focus();
+  load.hidden = cancel.hidden = true;
 }
 
 notice.textContent = explanation;
 load.hidden = false;
 byId("close").addEventListener("click", () => closeMap(false));
+cancel.addEventListener("click", () => closeMap(false));
 load.addEventListener("click", async () => {
   if (load.hasAttribute("aria-disabled")) return;
+  const current = ++request;
   load.setAttribute("aria-disabled", "true");
+  cancel.hidden = false;
   notice.textContent = "Loading the map…";
   try {
     // Fetch the local popup image alongside Leaflet on the first open.
     const logo = map ? null : new Image(296, 213);
     if (logo) logo.src = "logo.png";
     // Let both requests settle before offering a retry to prevent duplicate scripts.
-    const files = await Promise.allSettled([
+    pendingAssets ??= Promise.allSettled([
       asset("leaflet.css", "sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H"),
       asset("leaflet.js", "sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH")
-    ]);
+    ]).finally(() => { pendingAssets = null; });
+    const files = await pendingAssets;
+    if (current !== request) return;
     if (files.some(result => result.status === "rejected")) closeMap(true);
     else showMap(logo);
   } catch {
-    closeMap(true);
+    if (current === request) closeMap(true);
   }
 });
