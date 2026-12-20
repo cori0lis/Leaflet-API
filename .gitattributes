@@ -1,2 +1,5 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+
+/leaflet/leaflet.css -text whitespace=cr-at-eol
+/leaflet/LICENSE -text whitespace=cr-at-eol
