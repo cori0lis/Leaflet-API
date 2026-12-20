@@ -11,7 +11,7 @@ async function test(browser, mode, local) {
   const page = await browser.newPage({
     viewport: { width: 320, height: 720 },
     javaScriptEnabled: mode !== "noscript",
-    reducedMotion: "reduce",
+    reducedMotion: mode === "escape" ? "no-preference" : "reduce",
   });
   await page.addInitScript(() => {
     Object.defineProperty(navigator, "clipboard", {
@@ -22,6 +22,7 @@ async function test(browser, mode, local) {
   let block = mode;
   let external = 0;
   let files = 0;
+  const holdScript = mode === "cancel" || mode === "escape";
   let delayed;
   let missingTile;
   let recovered = false;
@@ -32,7 +33,7 @@ async function test(browser, mode, local) {
     if (hostname === "atlas.test" && pathname.startsWith("/leaflet/")) {
       files++;
       const file = pathname.slice("/leaflet/".length);
-      if (mode === "cancel" && file === "leaflet.js") {
+      if (holdScript && file === "leaflet.js") {
         delayed = route;
         return;
       }
@@ -105,11 +106,13 @@ async function test(browser, mode, local) {
       }).observe(status, { childList: true });
     });
   }
-  const waiting = mode === "cancel" ? page.waitForRequest("**/leaflet.js") : null;
+  const waiting = holdScript ? page.waitForRequest("**/leaflet.js") : null;
   await page.locator("#load").press("Enter");
   if (waiting) {
     await waiting;
-    await page.locator("#cancel").press("Enter");
+    if (mode === "escape") await page.keyboard.press("Escape");
+    else await page.locator("#cancel").press("Enter");
+    assert(await page.locator("#cancel").isHidden());
     assert(await page.locator("#load").evaluate(el => el === document.activeElement));
     await delayed.fulfill({ path: path.join(__dirname, "../leaflet/leaflet.js") });
     await page.waitForFunction(() => document.getElementById("leaflet-js").dataset.ready);
@@ -171,8 +174,15 @@ async function test(browser, mode, local) {
   assert.equal(await page.locator(".leaflet-control-attribution").count(), 1);
   await settledTiles();
   assert.equal(external, requests, "Reopening a complete map should reuse its tiles");
-  if (!mode) {
-    await page.locator("#close").click();
+  if (!mode || mode === "escape") {
+    await page.locator(".leaflet-popup-close-button").focus();
+    await page.keyboard.down("Escape");
+    await page.keyboard.down("Escape");
+    await page.keyboard.up("Escape");
+    assert(await page.locator("#mapid").evaluate(el => el === document.activeElement));
+    await page.keyboard.press("Escape");
+    assert(await page.locator("#load").evaluate(el => el === document.activeElement));
+    assert(await page.locator("#scene").isVisible());
     await page.setViewportSize({ width: 390, height: 800 });
     await page.locator(".leaflet-marker-icon").waitFor({ state: "detached" });
     assert.equal(external, requests, "A hidden map must not request tiles");
@@ -196,7 +206,7 @@ async function test(browser, mode, local) {
   });
   try {
     await new Promise((resolve, reject) => site.on("error", reject).listen(0, "127.0.0.1", resolve));
-    for (const mode of ["", "noscript", "leaflet.js", "leaflet.css", "integrity", "tiles", "one-tile", "retry", "cancel"]) {
+    for (const mode of ["", "noscript", "leaflet.js", "leaflet.css", "integrity", "tiles", "one-tile", "retry", "cancel", "escape"]) {
       await test(browser, mode, "http://127.0.0.1:" + site.address().port + "/index.html");
       console.log("PASS", mode || "navigation, copy, GPX, reflow and axe");
     }

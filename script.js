@@ -10,12 +10,13 @@ const coordinates = directions.searchParams.get("destination");
 const point = coordinates.split(",").map(Number);
 const name = document.querySelector("h1").textContent;
 const explanation = "Loads map tiles from OpenStreetMap.";
-const instructions = "Use arrow keys to pan and + or − to zoom.";
+const instructions = "Use arrow keys to pan and + or − to zoom. Escape closes the popup, then the map.";
 const cancel = byId("cancel");
 const retry = byId("retry");
 let pendingAssets;
 let request = 0;
 let map;
+let marker;
 let timeout;
 let missingTiles = false;
 
@@ -66,6 +67,7 @@ function discardMap() {
   retry.onclick = null;
   map?.remove();
   map = null;
+  marker = null;
 }
 
 // A hidden map must not fetch tiles when the viewport changes.
@@ -134,7 +136,7 @@ function createMap(logo) {
   logo.className = "logo";
   popup.lang = "fr";
   popup.append(logo, name);
-  const marker = L.marker(point, { alt: name }).addTo(map).bindPopup(popup, {
+  marker = L.marker(point, { alt: name }).addTo(map).bindPopup(popup, {
     maxWidth: 180, autoPanPaddingTopLeft: [5, 85]
   }).openPopup();
   byId("center").onclick = () => {
@@ -157,6 +159,18 @@ notice.textContent = explanation;
 load.hidden = false;
 byId("close").addEventListener("click", () => closeMap(false));
 cancel.addEventListener("click", () => closeMap(false));
+// Handle Escape before Leaflet removes a focused popup control.
+mapBox.closest("section").addEventListener("keydown", event => {
+  if (event.key !== "Escape" || event.repeat || event.isComposing || (mapBox.hidden && cancel.hidden)) return;
+  event.preventDefault();
+  event.stopPropagation();
+  if (!mapBox.hidden && marker.isPopupOpen()) {
+    marker.closePopup();
+    mapBox.focus();
+  } else {
+    closeMap(false);
+  }
+}, true);
 load.addEventListener("click", async () => {
   if (load.hasAttribute("aria-disabled")) return;
   const current = ++request;

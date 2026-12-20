@@ -17,7 +17,8 @@ The marker identifies an example location. Verify the business address before us
 1. Check that the logo appears above the marker. Use **Return to pin** after you move around.
 2. Close the popup. Select the marker to open it again.
 3. Pan and zoom. Check that the OpenStreetMap attribution stays visible.
-4. Close the map. Use **Copy coordinates** or **Save GPS waypoint** without opening the map.
+4. Press Escape to dismiss the popup. Press Escape again to close the map.
+   Escape also cancels a pending load. Use **Copy coordinates** or **Save GPS waypoint** without opening the map.
 
 The opening illustration is a local SVG. Loading the page makes no requests to map providers.
 The interactive street map requires a network connection. Directions open Google Maps.
