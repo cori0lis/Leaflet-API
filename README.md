@@ -35,6 +35,23 @@ The interactive street map requires a network connection. Directions open Google
 To move the example, update the heading, coordinate label and directions URL in the HTML. Run `node tools/waypoint.cjs` to update the waypoint from that link and heading.
 Leaflet uses latitude first and longitude second.
 
+## Explain the design
+
+**One tile fails, then Leaflet reports that loading finished. You close the map and reopen it.
+Should the page reuse the map? What would go wrong if it trusted the final event alone?**
+
+<details>
+<summary>Check your reasoning</summary>
+
+Leaflet can emit `load` after a tile error. In [script.js](script.js), `createMap()` records
+the error in `missingTiles`. On close, `closeMap()` discards the incomplete map.
+Rebuilding costs extra requests but gives the missing tile another chance to load.
+
+Run [the map tests](tests/map.cjs) below. The `one-tile` case checks that reopening fetches
+the missing tile. Reopening a complete map at the same size should make no new tile requests.
+
+</details>
+
 ## Release checks
 
 Run the isolated tests with Node.js. They use the actual Leaflet files, a simulated clipboard and local tile fixtures.
